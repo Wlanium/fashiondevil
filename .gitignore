@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Build outputs
+.next/
+dist/
+build/
+
+# Data directories (contain runtime data)
+data/
+
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+*.pem
+config/config.json
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Docker volumes (managed by docker)
+# These are mounted volumes, not in repo
+
+# Temporary files
+tmp/
+temp/
+*.tmp

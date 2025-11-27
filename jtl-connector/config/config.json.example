@@ -1,0 +1,6 @@
+{
+    "connector_token": "DEIN_SICHERES_TOKEN_HIER",
+    "saleor_api_url": "https://shop.fashiondevil.de/graphql/",
+    "saleor_token": "DEIN_SALEOR_API_TOKEN",
+    "debug": false
+}

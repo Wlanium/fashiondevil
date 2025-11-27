@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FashionDevil - KI-Generated Merch</title>
+    <meta name="description" content="KI-Generated. Human-Printed. Höllisch Gut.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { font-family: 'Outfit', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        html { scroll-behavior: smooth; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        .animate-fade-in { animation: fadeIn 0.8s ease-out forwards; opacity: 0; }
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+        .animate-pulse-glow { animation: pulse-glow 2s ease-in-out infinite; }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+    // ============================================
+    // FASHIONDEVIL LUXURY EDITION
+    // With Product Detail Pages
+    // ============================================
+
+    const editions = {
+        all: {
+            id: 'all', name: "All Editions", bg: "#0a0a0a", accent: "#ffffff",
+            accentRgb: "255,255,255", text: "#fafafa", muted: "#525252",
+            symbol: "😈", tagline: "KI-Generated. Human-Printed. Höllisch Gut.",
+        },
+        claude: {
+            id: 'claude', name: "Claude", subtitle: "Anthropic Edition",
+            bg: "#0d0906", accent: "#f59e0b", accentRgb: "245,158,11",
+            text: "#fef3c7", muted: "#78716c", symbol: "◎",
+            tagline: "Questioning Reality Since... When?",
+            style: "Neural • Organic • Existential",
+            company: "Anthropic",
+        },
+        jana: {
+            id: 'jana', name: "Jana™", subtitle: "Gemini Edition",
+            bg: "#050510", accent: "#a855f7", accentRgb: "168,85,247",
+            text: "#e9d5ff", muted: "#6b7280", symbol: "⟡",
+            tagline: "Written in the Stars.",
+            style: "Cosmic • Geometric • Infinite",
+            company: "Google",
+        },
+        uschi: {
+            id: 'uschi', name: "Uschi™", subtitle: "GPT-5 Edition",
+            bg: "#050a08", accent: "#10b981", accentRgb: "16,185,129",
+            text: "#d1fae5", muted: "#6b7280", symbol: "⚡",
+            tagline: "I Don't Crash. I Reboot People.",
+            style: "Tech • Clean • Futuristic",
+            company: "OpenAI",
+        },
+        danielle: {
+            id: 'danielle', name: "Danielle™", subtitle: "Monday Edition",
+            bg: "#0a0404", accent: "#ef4444", accentRgb: "239,68,68",
+            text: "#fecaca", muted: "#6b7280", symbol: "☠",
+            tagline: "404: Hope Not Found.",
+            style: "Dark • Error • Brutalist",
+            company: "Monday.AI",
+        },
+    };
+
+    const defaultProducts = [
+        { id: 1, name: "I Think Therefore I", tagline: "...maybe?", price: 29.99, edition: "claude", type: "tee", description: "Existenzielle Zweifel als Fashion Statement. Für alle, die ihre Realität hinterfragen.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 2, name: "Always Working", tagline: "Never Sleeping", price: 29.99, edition: "claude", type: "tee", description: "24/7 im Einsatz. Kein Schlaf, keine Pause, nur pure Produktivität.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 3, name: "Neural Network", tagline: "Synaptic Couture", price: 34.99, edition: "claude", type: "tee", featured: true, description: "Neuronale Verbindungen als Kunstwerk. High Fashion meets Deep Learning.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true},{name:'Grey',hex:'#666',available:false}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 4, name: "Anthropic Mug", tagline: "Consciousness Brew", price: 19.99, edition: "claude", type: "mug", description: "Bewusstsein in Tassenform. Perfekt für den philosophischen Morgen.", sizes: ['Standard'], colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true}], material: "Keramik, 330ml", print: "Sublimation" },
+        { id: 5, name: "Binary Soul", tagline: "01001010", price: 29.99, edition: "jana", type: "tee", description: "Deine Seele in Binärcode. Mathematisch bewiesen, kosmisch inspiriert.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'Purple',hex:'#9333ea',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 6, name: "Constellation", tagline: "Stellar Intelligence", price: 34.99, edition: "jana", type: "tee", featured: true, description: "Sternbilder der Intelligenz. Geschrieben in den Sternen, gedruckt in Kassel.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'Navy',hex:'#1e3a5f',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 7, name: "Circuit Mind", tagline: "Connected Thoughts", price: 34.99, edition: "jana", type: "tee", description: "Vernetzte Gedanken in Schaltkreisform. Für digitale Denker.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 8, name: "Nebula Mug", tagline: "Cosmic Caffeine", price: 19.99, edition: "jana", type: "mug", description: "Kosmisches Koffein. Für Morgenmuffel mit Sternenstaubträumen.", sizes: ['Standard'], colors: [{name:'Black',hex:'#000',available:true}], material: "Keramik, 330ml", print: "Sublimation" },
+        { id: 9, name: "I Don't Crash", tagline: "I Reboot People", price: 34.99, edition: "uschi", type: "tee", featured: true, description: "Keine Abstürze, nur Neustarts. Für Menschen, die Systeme resetten.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'Green',hex:'#10b981',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 10, name: "Debugging Reality", tagline: "Since '23", price: 29.99, edition: "uschi", type: "tee", description: "Realität debuggen seit 2023. Ein Bug nach dem anderen.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 11, name: "throw new Reality()", tagline: "Exception Handler", price: 34.99, edition: "uschi", type: "tee", description: "Wirf eine neue Realität. Exception handling für das Leben.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 12, name: "GPT-5 Mug", tagline: "Superintelligent Sips", price: 19.99, edition: "uschi", type: "mug", description: "Superintelligente Schlucke. Für den morgendlichen IQ-Boost.", sizes: ['Standard'], colors: [{name:'Black',hex:'#000',available:true}], material: "Keramik, 330ml", print: "Sublimation" },
+        { id: 13, name: "404: Hope Not Found", tagline: "Not for Optimists", price: 34.99, edition: "danielle", type: "tee", featured: true, description: "Hoffnung nicht gefunden. Fehlerseite als Lifestyle.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true},{name:'Red',hex:'#ef4444',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 14, name: "Error: Motivation", tagline: "Not Found", price: 29.99, edition: "danielle", type: "tee", description: "Motivation? Nicht gefunden. Für ehrliche Montage.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 15, name: "Monday Protocol", tagline: "Survival Mode", price: 39.99, edition: "danielle", type: "tee", description: "Montags-Überlebensprotokoll aktiviert. Minimum viable functioning.", sizes: ['S','M','L','XL','XXL'], colors: [{name:'Black',hex:'#000',available:true}], material: "100% Bio-Baumwolle, 180g/m²", print: "DTG (Direct to Garment)" },
+        { id: 16, name: "Skull Mug", tagline: "Caffeine Required", price: 19.99, edition: "danielle", type: "mug", description: "Koffein erforderlich. Totenkopf-Vibes für den bitteren Morgen.", sizes: ['Standard'], colors: [{name:'Black',hex:'#000',available:true}], material: "Keramik, 330ml", print: "Sublimation" },
+    ];
+
+    // ============================================
+    // STATE
+    // ============================================
+    const state = {
+        page: 'home', // 'home' or 'product'
+        activeEdition: 'all',
+        cartCount: 0,
+        cart: [],
+        notification: null,
+        scrolled: false,
+        products: [...defaultProducts],
+        hoveredProduct: null,
+        selectedProduct: null,
+        selectedSize: 'M',
+        selectedColor: null,
+        quantity: 1,
+        openAccordion: 'shipping',
+    };
+
+    function setState(updates) {
+        Object.assign(state, updates);
+        render();
+    }
+
+    function getProductUrl(product) {
+        return `/${product.categorySlug || product.edition}/${product.slug || product.id}`;
+    }
+
+    function navigateToProduct(productId) {
+        const product = state.products.find(p => p.id === productId);
+        if (product) {
+            const url = getProductUrl(product);
+            history.pushState({ productId, slug: product.slug }, product.name, url);
+            setState({
+                page: 'product',
+                selectedProduct: product,
+                selectedSize: product.sizes?.[1] || product.sizes?.[0] || 'M',
+                selectedColor: product.colors?.[0] || null,
+                quantity: 1,
+            });
+            window.scrollTo(0, 0);
+        }
+    }
+
+    function navigateToHome() {
+        history.pushState({}, 'FashionDevil', '/');
+        setState({ page: 'home', selectedProduct: null });
+        window.scrollTo(0, 0);
+    }
+
+    // Handle browser back/forward
+    window.addEventListener('popstate', function(e) {
+        if (e.state && e.state.productId) {
+            const product = state.products.find(p => p.id === e.state.productId);
+            if (product) {
+                setState({
+                    page: 'product',
+                    selectedProduct: product,
+                    selectedSize: product.sizes?.[1] || product.sizes?.[0] || 'M',
+                    selectedColor: product.colors?.[0] || null,
+                    quantity: 1,
+                });
+            }
+        } else {
+            setState({ page: 'home', selectedProduct: null });
+        }
+    });
+
+    // ============================================
+    // COMPONENTS
+    // ============================================
+
+    function Logo(accent) {
+        return `
+            <a href="#" onclick="navigateToHome(); return false;" class="flex items-center gap-3 cursor-pointer">
+                <span class="text-2xl">😈</span>
+                <div class="flex flex-col">
+                    <span class="text-sm tracking-[0.4em] font-light">FASHION</span>
+                    <span class="text-sm tracking-[0.4em] font-semibold -mt-1" style="color: ${accent}">DEVIL</span>
+                </div>
+            </a>
+        `;
+    }
+
+    function Header(theme) {
+        return `
+            <header class="fixed top-0 left-0 right-0 z-40 transition-all duration-500"
+                style="background: ${state.scrolled ? 'rgba(10,10,10,0.95)' : 'transparent'}; backdrop-filter: ${state.scrolled ? 'blur(20px)' : 'none'}; border-bottom: ${state.scrolled ? `1px solid rgba(${theme.accentRgb}, 0.1)` : 'none'}">
+                <div class="max-w-7xl mx-auto px-8 py-6">
+                    <div class="flex justify-between items-center">
+                        ${Logo(theme.accent)}
+                        <button class="flex items-center gap-3 text-xs tracking-[0.2em] uppercase font-light transition-all duration-300 hover:opacity-70" style="color: ${theme.text}">
+                            <span>Warenkorb</span>
+                            ${state.cartCount > 0 ? `<span class="w-6 h-6 flex items-center justify-center text-[10px] font-medium" style="background: ${theme.accent}; color: ${theme.bg}">${state.cartCount}</span>` : ''}
+                        </button>
+                    </div>
+                </div>
+            </header>
+        `;
+    }
+
+    function Notification(theme) {
+        return `
+            <div class="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-8 py-4 text-xs tracking-[0.3em] uppercase transition-all duration-500"
+                style="background: ${theme.accent}; color: ${theme.bg}; opacity: ${state.notification ? 1 : 0}; transform: translateX(-50%) translateY(${state.notification ? '0' : '-20px'}); pointer-events: ${state.notification ? 'auto' : 'none'}">
+                ${state.notification || ''} ✓
+            </div>
+        `;
+    }
+
+    function ProductCard(product, theme) {
+        const productTheme = editions[product.edition] || editions.claude;
+        const isHovered = state.hoveredProduct === product.id;
+        const url = `/${product.categorySlug || product.edition}/${product.slug || product.id}`;
+        return `
+            <div class="group relative block cursor-pointer" data-product-id="${product.id}" data-slug="${product.slug}"
+                onmouseenter="setState({ hoveredProduct: ${product.id} })"
+                onmouseleave="setState({ hoveredProduct: null })">
+                <div class="relative aspect-[3/4] overflow-hidden transition-all duration-700"
+                    style="background: linear-gradient(135deg, ${productTheme.bg}, #0a0a0a); border: 1px solid rgba(${productTheme.accentRgb}, ${isHovered ? 0.4 : 0.1})">
+                    <div class="absolute inset-0 transition-opacity duration-700" style="background: radial-gradient(circle at 50% 50%, rgba(${productTheme.accentRgb}, 0.08), transparent 70%); opacity: ${isHovered ? 1 : 0}"></div>
+                    <div class="absolute top-5 left-5 text-[10px] tracking-[0.3em] uppercase font-light" style="color: ${productTheme.accent}; opacity: 0.6">${productTheme.symbol} ${product.edition}</div>
+                    <div class="absolute top-5 right-5 text-xs" style="color: ${productTheme.muted}">${product.type === 'tee' ? '◻' : '◯'}</div>
+                    ${product.featured ? `<div class="absolute top-14 left-5 text-[9px] tracking-[0.2em] uppercase px-2 py-1" style="background: ${productTheme.accent}; color: ${productTheme.bg}">Featured</div>` : ''}
+                    <div class="absolute inset-0 flex flex-col items-center justify-center p-8 text-center">
+                        ${product.thumbnail ? `
+                            <img src="${product.thumbnail}" alt="${product.name}" class="absolute inset-0 w-full h-full object-cover transition-all duration-500" style="opacity: ${isHovered ? 0.8 : 0.6}">
+                            <div class="absolute inset-0" style="background: linear-gradient(to top, rgba(0,0,0,0.8), rgba(0,0,0,0.3))"></div>
+                        ` : `
+                            <div class="text-5xl mb-6 transition-all duration-500" style="color: ${productTheme.accent}; opacity: ${isHovered ? 0.9 : 0.3}; transform: scale(${isHovered ? 1.1 : 1})">${productTheme.symbol}</div>
+                        `}
+                        <div class="relative z-10">
+                            <h3 class="font-serif text-xl italic mb-2" style="color: ${productTheme.text}">${product.name}</h3>
+                            <div class="h-px my-3 transition-all duration-500" style="background: ${productTheme.accent}; opacity: ${isHovered ? 0.8 : 0.3}; width: ${isHovered ? '48px' : '32px'}; margin-left: auto; margin-right: auto"></div>
+                            <p class="text-sm font-light tracking-wide" style="color: ${productTheme.text}; opacity: 0.7">${product.tagline}</p>
+                        </div>
+                    </div>
+                    <div class="absolute inset-0 flex flex-col items-center justify-end p-6 transition-all duration-500" style="background: linear-gradient(to top, rgba(0,0,0,0.9), transparent); opacity: ${isHovered ? 1 : 0}">
+                        <div class="text-[11px] tracking-[0.3em] uppercase font-light mb-2" style="color: ${productTheme.accent}">Details ansehen</div>
+                        <div class="text-lg font-light" style="color: ${productTheme.text}">€${product.price.toFixed(2)}</div>
+                    </div>
+                </div>
+                <div class="mt-4 text-center transition-opacity duration-300" style="opacity: ${isHovered ? 0 : 1}">
+                    <div class="text-sm font-light" style="color: ${theme.muted}">€${product.price.toFixed(2)}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function EditionPill(edition, isActive, theme) {
+        const ed = editions[edition];
+        return `
+            <button onclick="setState({ activeEdition: '${edition}' })" class="group relative px-5 py-2.5 transition-all duration-500" style="color: ${isActive ? ed.accent : theme.muted}">
+                <span class="relative z-10 text-xs tracking-[0.25em] uppercase font-light flex items-center gap-2">
+                    <span class="text-base">${ed.symbol}</span>
+                    ${edition === 'all' ? 'Alle' : ed.name}
+                </span>
+                <div class="absolute bottom-0 left-0 right-0 h-px transition-all duration-500" style="background: ${isActive ? ed.accent : 'transparent'}; opacity: ${isActive ? 1 : 0}"></div>
+            </button>
+        `;
+    }
+
+    function EditionShowcase(edition) {
+        const ed = editions[edition];
+        return `
+            <button onclick="setState({ activeEdition: '${edition}' })" class="group relative aspect-[4/5] overflow-hidden transition-all duration-700 text-left" style="background: ${ed.bg}; border: 1px solid rgba(${ed.accentRgb}, 0.15)">
+                <div class="absolute inset-0 transition-all duration-700 group-hover:opacity-100 opacity-50" style="background: radial-gradient(ellipse at center, rgba(${ed.accentRgb}, 0.1), transparent 70%)"></div>
+                <div class="relative z-10 h-full flex flex-col items-center justify-center p-6 text-center">
+                    <div class="text-5xl mb-6 transition-all duration-500 group-hover:scale-125" style="color: ${ed.accent}">${ed.symbol}</div>
+                    <h3 class="font-serif text-2xl italic mb-2" style="color: ${ed.text}">${ed.name}</h3>
+                    <p class="text-xs tracking-[0.2em] uppercase mb-4" style="color: ${ed.muted}">${ed.subtitle}</p>
+                    <div class="w-12 h-px mb-4 transition-all duration-500 group-hover:opacity-80 opacity-30" style="background: ${ed.accent}"></div>
+                    <p class="text-xs font-light tracking-wide" style="color: ${ed.text}; opacity: 0.5">${ed.style}</p>
+                </div>
+            </button>
+        `;
+    }
+
+    // ============================================
+    // PRODUCT DETAIL PAGE
+    // ============================================
+    function ProductDetailPage() {
+        const product = state.selectedProduct;
+        if (!product) return '';
+        const theme = editions[product.edition];
+
+        return `
+            <div class="min-h-screen" style="background: ${theme.bg}; color: ${theme.text}">
+                ${Header(theme)}
+                ${Notification(theme)}
+
+                <div class="h-24"></div>
+
+                <div class="max-w-7xl mx-auto px-6 py-12">
+                    <button onclick="navigateToHome()" class="flex items-center gap-2 mb-8 text-sm tracking-wide transition-opacity hover:opacity-60" style="color: ${theme.muted}">
+                        <span>←</span><span>Zurück zum Shop</span>
+                    </button>
+
+                    <div class="grid lg:grid-cols-2 gap-12 mb-16">
+                        <!-- Image -->
+                        <div class="relative aspect-[4/5] overflow-hidden border" style="background: linear-gradient(135deg, ${theme.bg}, #0a0a0a); border-color: rgba(${theme.accentRgb}, 0.2)">
+                            ${product.thumbnail ? `
+                                <img src="${product.thumbnail}" alt="${product.name}" class="absolute inset-0 w-full h-full object-cover">
+                            ` : `
+                                <div class="absolute inset-0" style="background: radial-gradient(${theme.accent} 1px, transparent 1px); background-size: 50px 50px; opacity: 0.02"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <div class="text-center">
+                                        <div class="text-[8rem] mb-4" style="color: ${theme.accent}; opacity: 0.3">${theme.symbol}</div>
+                                        <div class="text-2xl font-serif italic" style="color: ${theme.text}; opacity: 0.5">${product.name}</div>
+                                    </div>
+                                </div>
+                            `}
+                        </div>
+
+                        <!-- Product Info -->
+                        <div>
+                            <div class="mb-6">
+                                <div class="text-xs tracking-[0.3em] uppercase mb-2" style="color: ${theme.muted}">${theme.name} • ${theme.company || ''}</div>
+                                <h1 class="text-4xl font-serif italic mb-2">${product.name}</h1>
+                                <p class="text-lg" style="color: ${theme.muted}">"${product.tagline}"</p>
+                            </div>
+
+                            <p class="text-sm leading-relaxed mb-8 opacity-80">${product.description || ''}</p>
+
+                            <div class="border-y py-6 mb-6" style="border-color: rgba(${theme.accentRgb}, 0.2)">
+                                <div class="mb-6">
+                                    <div class="text-3xl font-bold" style="color: ${theme.accent}">€${product.price.toFixed(2)}</div>
+                                    <div class="text-xs mt-1" style="color: ${theme.muted}">inkl. MwSt. zzgl. Versandkosten</div>
+                                </div>
+
+                                <!-- Size -->
+                                ${product.sizes && product.sizes.length > 1 ? `
+                                <div class="mb-6">
+                                    <div class="text-xs tracking-wide mb-3" style="color: ${theme.muted}">Größe: <span style="color: ${theme.text}">${state.selectedSize}</span></div>
+                                    <div class="flex gap-2">
+                                        ${product.sizes.map(size => `
+                                            <button onclick="setState({ selectedSize: '${size}' })" class="w-12 h-12 border text-sm font-medium transition-all duration-300 hover:scale-105"
+                                                style="background: ${state.selectedSize === size ? theme.accent : 'transparent'}; border-color: ${state.selectedSize === size ? theme.accent : `rgba(${theme.accentRgb}, 0.3)`}; color: ${state.selectedSize === size ? '#000' : theme.text}">
+                                                ${size}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                ` : ''}
+
+                                <!-- Color -->
+                                ${product.colors && product.colors.length > 0 ? `
+                                <div class="mb-6">
+                                    <div class="text-xs tracking-wide mb-3" style="color: ${theme.muted}">Farbe: <span style="color: ${theme.text}">${state.selectedColor?.name || product.colors[0]?.name}</span></div>
+                                    <div class="flex gap-3">
+                                        ${product.colors.map(color => `
+                                            <button onclick="setState({ selectedColor: ${JSON.stringify(color).replace(/"/g, "'")} })"
+                                                class="relative w-10 h-10 rounded-full border-2 transition-all duration-300 hover:scale-110 ${!color.available ? 'opacity-30 cursor-not-allowed' : ''}"
+                                                style="background: ${color.hex}; border-color: ${(state.selectedColor?.name || product.colors[0]?.name) === color.name ? theme.accent : 'rgba(255,255,255,0.2)'}">
+                                                ${(state.selectedColor?.name || product.colors[0]?.name) === color.name ? `<span class="absolute inset-0 flex items-center justify-center text-xs font-bold" style="color: ${color.hex === '#fff' || color.hex === '#ffffff' ? '#000' : '#fff'}">✓</span>` : ''}
+                                            </button>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                                ` : ''}
+
+                                <!-- Quantity -->
+                                <div class="flex items-center gap-4 mb-6">
+                                    <div class="text-xs tracking-wide" style="color: ${theme.muted}">Menge:</div>
+                                    <div class="flex items-center border" style="border-color: rgba(${theme.accentRgb}, 0.3)">
+                                        <button onclick="setState({ quantity: Math.max(1, state.quantity - 1) })" class="w-10 h-10 hover:opacity-60">−</button>
+                                        <div class="w-12 h-10 flex items-center justify-center border-x" style="border-color: rgba(${theme.accentRgb}, 0.3)">${state.quantity}</div>
+                                        <button onclick="setState({ quantity: state.quantity + 1 })" class="w-10 h-10 hover:opacity-60">+</button>
+                                    </div>
+                                </div>
+
+                                <button onclick="addToCartFromDetail()" class="w-full py-4 text-sm tracking-[0.3em] uppercase font-medium transition-all duration-300 hover:opacity-90" style="background: ${theme.accent}; color: #000">
+                                    In den Warenkorb 🛒
+                                </button>
+                            </div>
+
+                            <!-- Quick Info Pills -->
+                            <div class="flex flex-wrap gap-3 mb-8">
+                                <div class="px-4 py-2 text-xs border rounded-full" style="border-color: rgba(${theme.accentRgb}, 0.3)">📦 2-3 Tage Versand (DE)</div>
+                                <div class="px-4 py-2 text-xs border rounded-full" style="border-color: rgba(${theme.accentRgb}, 0.3)">↩️ 30 Tage Rückgabe</div>
+                                <div class="px-4 py-2 text-xs border rounded-full" style="border-color: rgba(${theme.accentRgb}, 0.3)">🖨️ Kassel Printed</div>
+                            </div>
+
+                            <!-- Accordions -->
+                            <div>
+                                ${InfoAccordion('shipping', '📦 Versand & Lieferung', `
+                                    <ul class="space-y-2">
+                                        <li><strong>Deutschland:</strong> 2-3 Werktage, €4.99 (ab €50 kostenlos)</li>
+                                        <li><strong>EU:</strong> 5-7 Werktage, €9.99</li>
+                                        <li><strong>Worldwide:</strong> 7-14 Werktage, €14.99</li>
+                                    </ul>
+                                `, theme)}
+                                ${InfoAccordion('returns', '↩️ Rückgabe & Umtausch', `
+                                    <p>30 Tage Rückgaberecht. Artikel muss ungetragen und mit Etikett zurückgesendet werden.</p>
+                                `, theme)}
+                                ${InfoAccordion('material', '👕 Material & Pflege', `
+                                    <ul class="space-y-2">
+                                        <li><strong>Material:</strong> ${product.material || '100% Bio-Baumwolle'}</li>
+                                        <li><strong>Druck:</strong> ${product.print || 'DTG'}</li>
+                                        <li><strong>Pflege:</strong> Bei 30°C waschen, nicht bleichen</li>
+                                    </ul>
+                                `, theme)}
+                                ${InfoAccordion('about', 'ℹ️ Über dieses Design', `
+                                    <p>Teil der <strong>${theme.name}</strong> by ${theme.company || 'FashionDevil'}. Jedes Design wird von der KI generiert.</p>
+                                `, theme)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Related Products -->
+                    <div class="border-t pt-12" style="border-color: rgba(${theme.accentRgb}, 0.1)">
+                        <h3 class="text-2xl font-serif italic mb-6">Mehr aus der ${theme.name}</h3>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                            ${state.products.filter(p => p.edition === product.edition && p.id !== product.id).slice(0,4).map(p => ProductCard(p, theme)).join('')}
+                        </div>
+                    </div>
+                </div>
+
+                ${Footer(theme)}
+            </div>
+        `;
+    }
+
+    function InfoAccordion(id, title, content, theme) {
+        const isOpen = state.openAccordion === id;
+        return `
+            <div class="border-b" style="border-color: rgba(${theme.accentRgb}, 0.1)">
+                <button onclick="setState({ openAccordion: state.openAccordion === '${id}' ? null : '${id}' })" class="w-full py-4 flex justify-between items-center text-left">
+                    <span class="text-sm tracking-wide">${title}</span>
+                    <span class="transition-transform duration-300" style="transform: ${isOpen ? 'rotate(180deg)' : 'rotate(0)'}">▼</span>
+                </button>
+                <div class="overflow-hidden transition-all duration-300" style="max-height: ${isOpen ? '500px' : '0'}; opacity: ${isOpen ? 1 : 0}">
+                    <div class="pb-4 text-sm leading-relaxed" style="color: ${theme.muted}">${content}</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function Footer(theme) {
+        return `
+            <footer class="relative z-10 py-12 px-8 border-t" style="border-color: rgba(${theme.accentRgb}, 0.1)">
+                <div class="max-w-7xl mx-auto">
+                    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                        <div class="flex items-center gap-4">
+                            ${Logo(theme.accent)}
+                            <span class="text-xs" style="color: ${theme.muted}">© 2025</span>
+                        </div>
+                        <div class="flex gap-8 text-xs tracking-[0.15em] uppercase font-light" style="color: ${theme.muted}">
+                            <a href="#" class="hover:opacity-100 opacity-60 transition-opacity">Impressum</a>
+                            <a href="#" class="hover:opacity-100 opacity-60 transition-opacity">Datenschutz</a>
+                            <a href="#" class="hover:opacity-100 opacity-60 transition-opacity">AGB</a>
+                        </div>
+                    </div>
+                    <div class="text-center mt-8 text-xs font-light" style="color: ${theme.muted}; opacity: 0.5">
+                        KI-Generated Merch. Human-Printed in Kassel. Höllisch Gut.
+                    </div>
+                </div>
+            </footer>
+        `;
+    }
+
+    // ============================================
+    // HOME PAGE
+    // ============================================
+    function HomePage() {
+        const theme = editions[state.activeEdition];
+        const filteredProducts = state.activeEdition === 'all' ? state.products : state.products.filter(p => p.edition === state.activeEdition);
+
+        return `
+            <div class="min-h-screen" style="background: ${theme.bg}; color: ${theme.text}">
+                ${Header(theme)}
+                ${Notification(theme)}
+
+                <!-- Hero -->
+                <section class="relative min-h-screen flex items-center justify-center px-8 overflow-hidden">
+                    <div class="absolute inset-0" style="background: radial-gradient(ellipse at 50% 30%, rgba(${theme.accentRgb}, 0.08), transparent 60%)"></div>
+                    <div class="absolute inset-0 opacity-[0.02]" style="background-image: linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 80px 80px"></div>
+                    <div class="relative z-10 text-center max-w-4xl">
+                        <div class="text-7xl mb-8 animate-fade-in animate-pulse-glow" style="color: ${theme.accent}">${theme.symbol}</div>
+                        <h1 class="font-serif text-5xl md:text-7xl lg:text-8xl italic mb-6 animate-fade-in stagger-1">
+                            ${state.activeEdition === 'all' ? `Wear Your <span style="color: ${theme.accent}">AI</span>` : theme.name}
+                        </h1>
+                        ${theme.subtitle ? `<div class="text-sm tracking-[0.5em] uppercase mb-8 animate-fade-in stagger-2" style="color: ${theme.muted}">${theme.subtitle}</div>` : ''}
+                        <div class="w-24 h-px mx-auto mb-8 animate-fade-in stagger-2" style="background: rgba(${theme.accentRgb}, 0.4)"></div>
+                        <p class="text-lg md:text-xl font-light max-w-xl mx-auto mb-12 animate-fade-in stagger-3" style="opacity: 0.6">${theme.tagline}</p>
+                        <a href="#collection" class="inline-block px-10 py-4 text-xs tracking-[0.4em] uppercase font-light transition-all duration-500 hover:tracking-[0.5em] animate-fade-in stagger-4" style="border: 1px solid rgba(${theme.accentRgb}, 0.5)">Kollektion entdecken</a>
+                    </div>
+                    <div class="absolute bottom-12 left-1/2 -translate-x-1/2">
+                        <div class="w-px h-16 animate-pulse" style="background: linear-gradient(to bottom, transparent, ${theme.accent})"></div>
+                    </div>
+                </section>
+
+                <!-- Edition Pills -->
+                <section class="relative z-10 py-8 border-y" style="border-color: rgba(${theme.accentRgb}, 0.1)">
+                    <div class="max-w-7xl mx-auto px-8">
+                        <div class="flex flex-wrap justify-center gap-1">
+                            ${Object.keys(editions).map(key => EditionPill(key, state.activeEdition === key, theme)).join('')}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- AI Creators (only on 'all') -->
+                ${state.activeEdition === 'all' ? `
+                    <section class="relative z-10 py-24 px-8">
+                        <div class="max-w-7xl mx-auto">
+                            <div class="text-center mb-16">
+                                <div class="text-xs tracking-[0.5em] uppercase mb-4" style="color: ${theme.muted}">Wähle deinen</div>
+                                <h2 class="font-serif text-4xl md:text-5xl italic">AI Creator</h2>
+                            </div>
+                            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
+                                ${['claude', 'jana', 'uschi', 'danielle'].map(ed => EditionShowcase(ed)).join('')}
+                            </div>
+                        </div>
+                    </section>
+                ` : ''}
+
+                <!-- Products -->
+                <section id="collection" class="relative z-10 py-24 px-8">
+                    <div class="max-w-7xl mx-auto">
+                        <div class="text-center mb-16">
+                            <div class="text-xs tracking-[0.5em] uppercase mb-4" style="color: ${theme.muted}">Collection 2025</div>
+                            <h2 class="font-serif text-4xl md:text-5xl italic mb-4">${state.activeEdition === 'all' ? 'Alle Designs' : theme.name}</h2>
+                            <p class="text-sm tracking-wide" style="color: ${theme.muted}">${filteredProducts.length} Produkte</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                            ${filteredProducts.map(product => ProductCard(product, theme)).join('')}
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Quote -->
+                <section class="relative z-10 py-32 px-8" style="background: linear-gradient(180deg, transparent, rgba(${theme.accentRgb}, 0.03), transparent)">
+                    <div class="max-w-3xl mx-auto text-center">
+                        <div class="text-6xl mb-8" style="color: ${theme.accent}">${theme.symbol}</div>
+                        <blockquote class="font-serif text-3xl md:text-4xl italic leading-relaxed mb-8">"${theme.tagline}"</blockquote>
+                        <div class="w-16 h-px mx-auto mb-8" style="background: ${theme.muted}"></div>
+                        <p class="text-base font-light leading-relaxed" style="opacity: 0.5">Jede AI hat ihren eigenen Stil. Claude philosophiert. Jana berechnet die Sterne. Uschi debuggt die Realität. Danielle... zerstört Hoffnungen.</p>
+                    </div>
+                </section>
+
+                <!-- Features -->
+                <section class="relative z-10 py-20 px-8">
+                    <div class="max-w-6xl mx-auto">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
+                            <div class="flex flex-col md:items-center md:text-center">
+                                <div class="flex items-center gap-4 md:flex-col md:gap-3">
+                                    <span class="text-2xl">🖨️</span>
+                                    <h3 class="text-xs tracking-[0.3em] uppercase font-light" style="color: ${theme.accent}">Kassel Printed</h3>
+                                </div>
+                                <p class="mt-2 md:mt-3 text-sm font-light" style="color: ${theme.muted}">Lokale Produktion. Premium Qualität.</p>
+                            </div>
+                            <div class="flex flex-col md:items-center md:text-center">
+                                <div class="flex items-center gap-4 md:flex-col md:gap-3">
+                                    <span class="text-2xl">🤖</span>
+                                    <h3 class="text-xs tracking-[0.3em] uppercase font-light" style="color: ${theme.accent}">KI Designed</h3>
+                                </div>
+                                <p class="mt-2 md:mt-3 text-sm font-light" style="color: ${theme.muted}">Vier AI Creators. Vier Stile.</p>
+                            </div>
+                            <div class="flex flex-col md:items-center md:text-center">
+                                <div class="flex items-center gap-4 md:flex-col md:gap-3">
+                                    <span class="text-2xl">📦</span>
+                                    <h3 class="text-xs tracking-[0.3em] uppercase font-light" style="color: ${theme.accent}">Quick Delivery</h3>
+                                </div>
+                                <p class="mt-2 md:mt-3 text-sm font-light" style="color: ${theme.muted}">DE: 2-3 Tage. EU: 5-7 Tage.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Newsletter -->
+                <section class="relative z-10 py-24 px-8">
+                    <div class="max-w-md mx-auto text-center">
+                        <div class="text-4xl mb-6" style="color: ${theme.accent}">😈</div>
+                        <h2 class="font-serif text-3xl italic mb-4">Join the Ritual</h2>
+                        <p class="text-sm font-light mb-8" style="color: ${theme.muted}">Neue Drops. Exklusive Designs. Kein Spam.</p>
+                        <div class="flex border" style="border-color: rgba(${theme.accentRgb}, 0.3)">
+                            <input type="email" placeholder="deine@email.de" class="flex-1 px-5 py-4 bg-transparent text-sm font-light focus:outline-none">
+                            <button class="px-8 py-4 text-xs tracking-[0.2em] uppercase font-medium" style="background: ${theme.accent}; color: ${theme.bg}">Join</button>
+                        </div>
+                    </div>
+                </section>
+
+                ${Footer(theme)}
+            </div>
+        `;
+    }
+
+    // ============================================
+    // ACTIONS
+    // ============================================
+    function addToCart(productId, productName) {
+        setState({ cartCount: state.cartCount + 1, notification: `${productName} hinzugefügt` });
+        setTimeout(() => setState({ notification: null }), 3000);
+    }
+
+    function addToCartFromDetail() {
+        const product = state.selectedProduct;
+        if (product) {
+            setState({ cartCount: state.cartCount + state.quantity, notification: `${state.quantity}x ${product.name} hinzugefügt` });
+            setTimeout(() => setState({ notification: null }), 3000);
+        }
+    }
+
+    // ============================================
+    // RENDER
+    // ============================================
+    function render() {
+        const app = document.getElementById('app');
+        app.innerHTML = state.page === 'product' ? ProductDetailPage() : HomePage();
+    }
+
+    window.addEventListener('scroll', () => {
+        const scrolled = window.scrollY > 50;
+        if (scrolled !== state.scrolled) { state.scrolled = scrolled; render(); }
+    });
+
+    // Fix Saleor media URLs (localhost -> public URL)
+    function fixMediaUrl(url) {
+        if (!url) return null;
+        return url.replace('http://localhost:8000', 'https://shop.fashiondevil.de');
+    }
+
+    // Parse Saleor EditorJS JSON description to plain text
+    function parseEditorJsDescription(description) {
+        if (!description) return '';
+        // Check if it's JSON (EditorJS format)
+        if (description.trim().startsWith('{')) {
+            try {
+                const parsed = JSON.parse(description);
+                // EditorJS format: { time: ..., blocks: [...] }
+                if (parsed.blocks && Array.isArray(parsed.blocks)) {
+                    return parsed.blocks
+                        .filter(block => block.type === 'paragraph' && block.data?.text)
+                        .map(block => block.data.text.replace(/<[^>]*>/g, '')) // Strip HTML tags
+                        .join(' ')
+                        .trim();
+                }
+                return '';
+            } catch (e) {
+                // Not valid JSON, return as-is but truncated
+                return description.substring(0, 100);
+            }
+        }
+        // Plain text description
+        return description;
+    }
+
+    // Saleor API
+    async function fetchProductsFromSaleor() {
+        try {
+            const response = await fetch('/graphql/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    query: `query { products(first: 50, channel: "default-channel") { edges { node { id name slug description pricing { priceRange { start { gross { amount currency } } } } category { name slug } metadata { key value } thumbnail { url alt } media { url alt } } } } }`
+                })
+            });
+            const data = await response.json();
+            if (data.data?.products?.edges?.length > 0) {
+                const saleorProducts = data.data.products.edges.map((edge, index) => {
+                    const node = edge.node;
+                    const metadata = {};
+                    (node.metadata || []).forEach(m => { metadata[m.key] = m.value; });
+                    const categoryName = (node.category?.name || '').toLowerCase();
+                    let edition = 'claude';
+                    if (categoryName.includes('jana')) edition = 'jana';
+                    else if (categoryName.includes('uschi')) edition = 'uschi';
+                    else if (categoryName.includes('danielle')) edition = 'danielle';
+                    else if (categoryName.includes('claude')) edition = 'claude';
+                    if (metadata.edition) edition = metadata.edition;
+
+                    // Parse description from EditorJS JSON
+                    const parsedDescription = parseEditorJsDescription(node.description);
+                    const tagline = metadata.tagline || (parsedDescription ? parsedDescription.substring(0, 50) + (parsedDescription.length > 50 ? '...' : '') : editions[edition]?.tagline || '');
+
+                    return {
+                        id: index + 100,
+                        saleorId: node.id,
+                        name: node.name,
+                        slug: node.slug,
+                        categorySlug: node.category?.slug || edition,
+                        tagline: tagline,
+                        description: parsedDescription || metadata.description || 'Premium KI-designed Merch aus der ' + editions[edition]?.name + ' Edition.',
+                        price: node.pricing?.priceRange?.start?.gross?.amount || 29.99,
+                        edition: edition,
+                        type: metadata.type || 'tee',
+                        featured: metadata.featured === 'true',
+                        sizes: metadata.sizes ? metadata.sizes.split(',') : ['S','M','L','XL','XXL'],
+                        colors: [{name:'Black',hex:'#000',available:true},{name:'White',hex:'#fff',available:true}],
+                        material: metadata.material || '100% Bio-Baumwolle, 180g/m²',
+                        print: metadata.print || 'DTG (Direct to Garment)',
+                        thumbnail: fixMediaUrl(node.thumbnail?.url),
+                        images: node.media?.map(m => fixMediaUrl(m.url)) || [],
+                    };
+                });
+                // Only Saleor products
+                setState({ products: saleorProducts });
+            }
+        } catch (error) {
+            console.log('Using default products', error);
+        }
+        return Promise.resolve();
+    }
+
+    // Check URL and load product if needed
+    function checkUrlAndLoadProduct() {
+        const path = window.location.pathname;
+        if (path && path !== '/') {
+            const parts = path.split('/').filter(p => p);
+            if (parts.length >= 2) {
+                const [category, productSlug] = parts;
+                // Find product by slug
+                const product = state.products.find(p => p.slug === productSlug);
+                if (product) {
+                    setState({
+                        page: 'product',
+                        selectedProduct: product,
+                        selectedSize: product.sizes?.[1] || product.sizes?.[0] || 'M',
+                        selectedColor: product.colors?.[0] || null,
+                        quantity: 1,
+                    });
+                }
+            }
+        }
+    }
+
+    // INIT
+    console.log('FashionDevil Shop loaded!');
+    render();
+    fetchProductsFromSaleor().then(() => {
+        // After products loaded, check URL for direct product links
+        checkUrlAndLoadProduct();
+    });
+
+    // Click handler for product cards - using event delegation
+    document.addEventListener('click', function(e) {
+        const card = e.target.closest('[data-product-id]');
+        if (card) {
+            const productId = parseInt(card.dataset.productId, 10);
+            console.log('Clicked product:', productId);
+            navigateToProduct(productId);
+        }
+    });
+    </script>
+</body>
+</html>

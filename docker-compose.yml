@@ -1,0 +1,261 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Datenbank
+  postgres:
+    image: postgres:15-alpine
+    container_name: fashiondevil-db
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+    environment:
+      - POSTGRES_USER=saleor
+      - POSTGRES_PASSWORD=saleor
+      - POSTGRES_DB=saleor
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U saleor"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: fashiondevil-redis
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+    volumes:
+      - ./data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Saleor API (Backend)
+  api:
+    image: ghcr.io/saleor/saleor:3.20
+    container_name: fashiondevil-api
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./data/media:/app/media
+    environment:
+      - DATABASE_URL=postgres://saleor:saleor@postgres:5432/saleor
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - SECRET_KEY=changeme-please-use-random-string
+      - ALLOWED_HOSTS=shop.fashiondevil.de,localhost
+      - ALLOWED_CLIENT_HOSTS=shop.fashiondevil.de,localhost
+      - DASHBOARD_URL=https://shop.fashiondevil.de/dashboard/
+      - DEFAULT_FROM_EMAIL=admin@fashiondevil.de
+      - ENABLE_DEBUG_TOOLBAR=False
+      # Public URL for media/thumbnails
+      - PUBLIC_URL=https://shop.fashiondevil.de
+      # SMTP Settings
+      - EMAIL_URL=smtp://admin%40fashiondevil.de:RnL!Zb%25%40Qc4R2nplomWTG6@mail.t173.de:465/?ssl=True
+    # Use default Gunicorn command from image
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      # API Endpoint
+      - traefik.http.routers.fashiondevil-api.rule=Host(`shop.fashiondevil.de`) && PathPrefix(`/graphql`)
+      - traefik.http.routers.fashiondevil-api.entrypoints=https
+      - traefik.http.routers.fashiondevil-api.tls=true
+      - traefik.http.routers.fashiondevil-api.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-api.priority=10
+      - traefik.http.routers.fashiondevil-api.service=fashiondevil-api
+      - traefik.http.services.fashiondevil-api.loadbalancer.server.port=8000
+      # Thumbnail/Media Endpoint
+      - traefik.http.routers.fashiondevil-media.rule=Host(`shop.fashiondevil.de`) && (PathPrefix(`/thumbnail`) || PathPrefix(`/media`))
+      - traefik.http.routers.fashiondevil-media.entrypoints=https
+      - traefik.http.routers.fashiondevil-media.tls=true
+      - traefik.http.routers.fashiondevil-media.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-media.priority=10
+      - traefik.http.routers.fashiondevil-media.service=fashiondevil-media
+      - traefik.http.services.fashiondevil-media.loadbalancer.server.port=8000
+
+  # Saleor Dashboard (Admin)
+  dashboard:
+    image: ghcr.io/saleor/saleor-dashboard:latest
+    container_name: fashiondevil-dashboard
+    restart: unless-stopped
+    networks:
+      - web
+    environment:
+      - API_URL=https://shop.fashiondevil.de/graphql/
+      - APP_MOUNT_URI=/dashboard/
+      # Extensions Marketplace nur für Saleor Cloud verfügbar
+      - APPS_MARKETPLACE_API_URL=
+      - EXTENSIONS_API_URL=
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      # Dashboard unter /admin UND /dashboard für Assets
+      - traefik.http.routers.fashiondevil-dashboard.rule=Host(`shop.fashiondevil.de`) && (PathPrefix(`/admin`) || PathPrefix(`/dashboard`))
+      - traefik.http.routers.fashiondevil-dashboard.entrypoints=https
+      - traefik.http.routers.fashiondevil-dashboard.tls=true
+      - traefik.http.routers.fashiondevil-dashboard.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-dashboard.priority=10
+      - traefik.http.routers.fashiondevil-dashboard.service=fashiondevil-dashboard
+      - traefik.http.services.fashiondevil-dashboard.loadbalancer.server.port=80
+
+  # Celery Worker (für Background-Jobs)
+  worker:
+    image: ghcr.io/saleor/saleor:3.20
+    container_name: fashiondevil-worker
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+    depends_on:
+      - api
+    environment:
+      - DATABASE_URL=postgres://saleor:saleor@postgres:5432/saleor
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - SECRET_KEY=changeme-please-use-random-string
+      - DEFAULT_FROM_EMAIL=admin@fashiondevil.de
+      - EMAIL_URL=smtp://admin%40fashiondevil.de:RnL!Zb%25%40Qc4R2nplomWTG6@mail.t173.de:465/?ssl=True
+    command: celery -A saleor --app=saleor.celeryconf:app worker --loglevel=info
+
+  # PayPal Payment App
+  paypal-app:
+    build: ./paypal-app
+    container_name: fashiondevil-paypal
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      - api
+    environment:
+      - APP_URL=https://shop.fashiondevil.de/paypal
+      - SALEOR_API_URL=https://shop.fashiondevil.de/graphql/
+      - PAYPAL_CLIENT_ID=${PAYPAL_CLIENT_ID}
+      - PAYPAL_CLIENT_SECRET=${PAYPAL_CLIENT_SECRET}
+      - PAYPAL_MODE=sandbox
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.fashiondevil-paypal.rule=Host(`shop.fashiondevil.de`) && PathPrefix(`/paypal`)
+      - traefik.http.routers.fashiondevil-paypal.entrypoints=https
+      - traefik.http.routers.fashiondevil-paypal.tls=true
+      - traefik.http.routers.fashiondevil-paypal.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-paypal.priority=15
+      - traefik.http.routers.fashiondevil-paypal.service=fashiondevil-paypal
+      - traefik.http.routers.fashiondevil-paypal.middlewares=paypal-stripprefix
+      - traefik.http.middlewares.paypal-stripprefix.stripprefix.prefixes=/paypal
+      - traefik.http.services.fashiondevil-paypal.loadbalancer.server.port=3001
+
+  # Config App (Zentrale Einstellungen für PayPal, JTL, etc.)
+  config-app:
+    build: ./config-app
+    container_name: fashiondevil-config
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      - api
+    volumes:
+      - config_app_data:/app/data
+    environment:
+      - APP_URL=https://shop.fashiondevil.de/config
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.fashiondevil-config.rule=Host(`shop.fashiondevil.de`) && PathPrefix(`/config`)
+      - traefik.http.routers.fashiondevil-config.entrypoints=https
+      - traefik.http.routers.fashiondevil-config.tls=true
+      - traefik.http.routers.fashiondevil-config.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-config.priority=15
+      - traefik.http.routers.fashiondevil-config.service=fashiondevil-config
+      - traefik.http.routers.fashiondevil-config.middlewares=config-stripprefix
+      - traefik.http.middlewares.config-stripprefix.stripprefix.prefixes=/config
+      - traefik.http.services.fashiondevil-config.loadbalancer.server.port=3002
+
+  # JTL-Connector (Saleor <-> JTL-Wawi Bridge)
+  jtl-connector:
+    build: ./jtl-connector
+    container_name: fashiondevil-jtl
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      - api
+    volumes:
+      - ./jtl-connector/config:/var/www/html/config
+      - jtl_connector_var:/var/www/html/var
+    environment:
+      - SALEOR_API_URL=https://shop.fashiondevil.de/graphql/
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.fashiondevil-jtl.rule=Host(`saleor.fashiondevil.de`)
+      - traefik.http.routers.fashiondevil-jtl.entrypoints=https
+      - traefik.http.routers.fashiondevil-jtl.tls=true
+      - traefik.http.routers.fashiondevil-jtl.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-jtl.service=fashiondevil-jtl
+      - traefik.http.services.fashiondevil-jtl.loadbalancer.server.port=80
+
+  # Next.js Storefront (mit Hot-Reload für Development)
+  storefront:
+    image: node:20-alpine
+    container_name: fashiondevil-storefront
+    restart: unless-stopped
+    working_dir: /app
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      - api
+    volumes:
+      # Source Code gemountet für Live-Entwicklung
+      - ./storefront:/app
+      # node_modules als Volume (nicht vom Host) für Performance
+      - storefront_node_modules:/app/node_modules
+      # .next Build-Cache als Volume
+      - storefront_next:/app/.next
+    environment:
+      # Interne API URL (Docker-Netzwerk)
+      - SALEOR_API_URL=http://api:8000/graphql/
+      # Öffentliche URL für Browser (Bilder etc.)
+      - NEXT_PUBLIC_SALEOR_API_URL=https://shop.fashiondevil.de/graphql/
+      - NEXT_PUBLIC_SITE_URL=https://shop.fashiondevil.de
+      - NODE_ENV=development
+    # Erst npm install, dann dev server
+    command: sh -c "npm install && npm run dev"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      # Storefront (alles außer /admin, /graphql, /media, /thumbnail)
+      - traefik.http.routers.fashiondevil-storefront.rule=Host(`shop.fashiondevil.de`)
+      - traefik.http.routers.fashiondevil-storefront.entrypoints=https
+      - traefik.http.routers.fashiondevil-storefront.tls=true
+      - traefik.http.routers.fashiondevil-storefront.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-storefront.priority=1
+      - traefik.http.routers.fashiondevil-storefront.service=fashiondevil-storefront
+      - traefik.http.services.fashiondevil-storefront.loadbalancer.server.port=3000
+
+volumes:
+  storefront_node_modules:
+  storefront_next:
+  jtl_connector_var:
+  config_app_data:
+
+networks:
+  fashiondevil:
+    driver: bridge
+  web:
+    external: true

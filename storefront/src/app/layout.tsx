@@ -17,8 +17,22 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'FashionDevil - KI-Generated Merch',
-  description: 'KI-Generated. Human-Printed. Höllisch Gut.',
+  title: 'FashionDevil - Höllisch Gut',
+  description: 'KI-Generated Merch. Human-Printed in Kassel. Höllisch Gut.',
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon-16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/favicon-32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
+  openGraph: {
+    title: 'FashionDevil - Höllisch Gut',
+    description: 'KI-Generated Merch. Human-Printed in Kassel.',
+    images: ['/logo.png'],
+  },
 };
 
 export default function RootLayout({

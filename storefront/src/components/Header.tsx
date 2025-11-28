@@ -33,11 +33,11 @@ export function Header({ theme }: HeaderProps) {
         <div className="flex justify-between items-center">
           <Link href="/" className="flex items-center cursor-pointer">
             <Image
-              src="/logo_small.png"
-              alt="FashionDevil Logo"
-              width={180}
-              height={60}
-              className="h-12 w-auto"
+              src="/logo.png"
+              alt="FashionDevil - Höllisch Gut"
+              width={200}
+              height={120}
+              className="h-16 w-auto"
               priority
             />
           </Link>

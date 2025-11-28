@@ -49,9 +49,9 @@ export function Footer({ theme }: FooterProps) {
             <Link href="/" className="flex items-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo_small.png"
-                alt="FashionDevil Logo"
-                className="h-10 w-auto"
+                src="/logo-footer.png"
+                alt="FashionDevil - Höllisch Gut"
+                className="h-12 w-auto"
               />
             </Link>
             <span className="text-xs" style={{ color: theme.muted }}>

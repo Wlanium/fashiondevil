@@ -3,17 +3,10 @@
 import Link from 'next/link';
 import { useCart } from '@/context/CartContext';
 import { type Edition } from '@/lib/editions';
+import { normalizeMediaUrl } from '@/lib/utils';
 
 interface CartDrawerProps {
   theme: Edition;
-}
-
-function fixMediaUrl(url: string | undefined | null): string {
-  if (!url) return '/placeholder.jpg';
-  if (url.includes('localhost:8000')) {
-    return url.replace('http://localhost:8000', 'https://shop.fashiondevil.de');
-  }
-  return url;
 }
 
 export function CartDrawer({ theme }: CartDrawerProps) {
@@ -93,7 +86,7 @@ export function CartDrawer({ theme }: CartDrawerProps) {
                   {line.variant.product.thumbnail?.url ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
-                      src={fixMediaUrl(line.variant.product.thumbnail.url)}
+                      src={normalizeMediaUrl(line.variant.product.thumbnail.url)}
                       alt={line.variant.product.name}
                       className="w-full h-full object-cover"
                     />

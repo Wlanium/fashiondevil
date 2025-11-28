@@ -157,7 +157,36 @@ services:
       - traefik.http.middlewares.paypal-stripprefix.stripprefix.prefixes=/paypal
       - traefik.http.services.fashiondevil-paypal.loadbalancer.server.port=3001
 
-  # Config App (Zentrale Einstellungen für PayPal, JTL, etc.)
+  # Mollie Payment App (iDEAL, SEPA, Sofort, Giropay, Klarna, etc.)
+  mollie-app:
+    build: ./mollie-app
+    container_name: fashiondevil-mollie
+    restart: unless-stopped
+    networks:
+      - fashiondevil
+      - web
+    depends_on:
+      - api
+    environment:
+      - APP_URL=https://shop.fashiondevil.de/mollie
+      - SHOP_URL=https://shop.fashiondevil.de
+      - SALEOR_API_URL=https://shop.fashiondevil.de/graphql/
+      - MOLLIE_API_KEY=${MOLLIE_API_KEY}
+      - MOLLIE_TEST_MODE=true
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=web
+      - traefik.http.routers.fashiondevil-mollie.rule=Host(`shop.fashiondevil.de`) && PathPrefix(`/mollie`)
+      - traefik.http.routers.fashiondevil-mollie.entrypoints=https
+      - traefik.http.routers.fashiondevil-mollie.tls=true
+      - traefik.http.routers.fashiondevil-mollie.tls.certresolver=le
+      - traefik.http.routers.fashiondevil-mollie.priority=15
+      - traefik.http.routers.fashiondevil-mollie.service=fashiondevil-mollie
+      - traefik.http.routers.fashiondevil-mollie.middlewares=mollie-stripprefix
+      - traefik.http.middlewares.mollie-stripprefix.stripprefix.prefixes=/mollie
+      - traefik.http.services.fashiondevil-mollie.loadbalancer.server.port=3003
+
+  # Config App (Zentrale Einstellungen für PayPal, JTL, Mollie, etc.)
   config-app:
     build: ./config-app
     container_name: fashiondevil-config

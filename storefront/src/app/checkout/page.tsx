@@ -5,12 +5,14 @@ import Link from 'next/link';
 import { useMutation } from '@apollo/client/react/index.js';
 import { useCart } from '@/context/CartContext';
 import { editions } from '@/lib/editions';
+import { normalizeMediaUrl, isValidEmail, isValidPostalCode } from '@/lib/utils';
 import {
   CHECKOUT_SHIPPING_ADDRESS_UPDATE,
   CHECKOUT_BILLING_ADDRESS_UPDATE,
   CHECKOUT_EMAIL_UPDATE,
   CHECKOUT_DELIVERY_METHOD_UPDATE,
   CHECKOUT_COMPLETE,
+  TRANSACTION_INITIALIZE,
 } from '@/lib/queries';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -29,18 +31,11 @@ const countryNames: Record<string, string> = {
 
 // Payment Gateway Icons/Descriptions
 const paymentGatewayInfo: Record<string, { icon: string; description: string }> = {
-  'fashiondevil.paypal': { icon: '💙', description: 'Sicher & schnell bezahlen' },
+  'fashiondevil.paypal': { icon: '💙', description: 'Sicher & schnell mit PayPal' },
+  'fashiondevil.mollie': { icon: '🏦', description: 'iDEAL, Sofort, SEPA & mehr' },
   'mirumee.payments.dummy': { icon: '🧪', description: 'Test-Zahlung (Demo)' },
   'saleor.payments.stripe': { icon: '💳', description: 'Kreditkarte' },
 };
-
-function fixMediaUrl(url: string | undefined | null): string {
-  if (!url) return '/placeholder.jpg';
-  if (url.includes('localhost:8000')) {
-    return url.replace('http://localhost:8000', 'https://shop.fashiondevil.de');
-  }
-  return url;
-}
 
 interface OrderInfo {
   id: string;
@@ -74,29 +69,47 @@ export default function CheckoutPage() {
   const [updateEmail] = useMutation(CHECKOUT_EMAIL_UPDATE);
   const [updateDeliveryMethod] = useMutation(CHECKOUT_DELIVERY_METHOD_UPDATE);
   const [completeCheckout] = useMutation(CHECKOUT_COMPLETE);
+  const [initializeTransaction] = useMutation(TRANSACTION_INITIALIZE);
 
   const subtotal = checkout?.subtotalPrice?.gross?.amount || 0;
   const shipping = checkout?.shippingPrice?.gross?.amount || (subtotal >= 50 ? 0 : 4.99);
   const total = checkout?.totalPrice?.gross?.amount || (subtotal + shipping);
   const itemCount = checkout?.lines?.reduce((sum, line) => sum + line.quantity, 0) || 0;
 
-  // Validate form
+  // Validate form with proper validation
   const isFormValid = () => {
     return (
-      formData.firstName.trim() !== '' &&
-      formData.lastName.trim() !== '' &&
-      formData.email.trim() !== '' &&
-      formData.email.includes('@') &&
-      formData.street.trim() !== '' &&
-      formData.postalCode.trim() !== '' &&
-      formData.city.trim() !== ''
+      formData.firstName.trim().length >= 2 &&
+      formData.lastName.trim().length >= 2 &&
+      isValidEmail(formData.email) &&
+      formData.street.trim().length >= 5 &&
+      isValidPostalCode(formData.postalCode, country) &&
+      formData.city.trim().length >= 2
     );
+  };
+
+  // Get validation errors for display
+  const getValidationErrors = (): string[] => {
+    const errors: string[] = [];
+    if (formData.firstName.trim().length < 2) errors.push('Vorname zu kurz');
+    if (formData.lastName.trim().length < 2) errors.push('Nachname zu kurz');
+    if (!isValidEmail(formData.email)) errors.push('Ungueltige E-Mail-Adresse');
+    if (formData.street.trim().length < 5) errors.push('Strasse zu kurz');
+    if (!isValidPostalCode(formData.postalCode, country)) errors.push('Ungueltige Postleitzahl');
+    if (formData.city.trim().length < 2) errors.push('Stadt zu kurz');
+    return errors;
   };
 
   // Process checkout: update addresses and get shipping methods
   const handleContinueToPayment = async () => {
-    if (!checkout?.id || !isFormValid()) {
-      setError('Bitte fuellen Sie alle Felder aus.');
+    if (!checkout?.id) {
+      setError('Warenkorb nicht gefunden. Bitte neu laden.');
+      return;
+    }
+
+    if (!isFormValid()) {
+      const errors = getValidationErrors();
+      setError(`Bitte korrigieren: ${errors.join(', ')}`);
       return;
     }
 
@@ -219,11 +232,68 @@ export default function CheckoutPage() {
     }
   };
 
-  const handlePayment = () => {
-    if (!selectedGateway) return;
-    // In production: redirect to payment provider, handle callback
-    // For now: complete order directly (simulate successful payment)
-    handleCompleteOrder();
+  // Initialize payment with selected gateway
+  const handlePayment = async () => {
+    if (!selectedGateway || !checkout?.id) return;
+
+    setStep('processing');
+    setError(null);
+
+    try {
+      // Special handling for dummy/test gateway - complete directly
+      if (selectedGateway === 'mirumee.payments.dummy') {
+        await handleCompleteOrder();
+        return;
+      }
+
+      // Initialize transaction with the selected payment gateway
+      const result = await initializeTransaction({
+        variables: {
+          checkoutId: checkout.id,
+          paymentGateway: {
+            id: selectedGateway,
+            data: {
+              // Pass any gateway-specific data here
+              checkoutId: checkout.id,
+              amount: total,
+              currency: 'EUR',
+            },
+          },
+        },
+      });
+
+      if (result.data?.transactionInitialize?.errors?.length > 0) {
+        throw new Error(result.data.transactionInitialize.errors[0].message);
+      }
+
+      const transactionData = result.data?.transactionInitialize?.data;
+      const transactionEvent = result.data?.transactionInitialize?.transactionEvent;
+
+      console.log('Transaction initialized:', transactionData);
+      console.log('Transaction event:', transactionEvent);
+
+      // Check if we have a redirect URL from the payment gateway
+      const redirectUrl = transactionData?.checkoutUrl ||
+                          transactionData?.approvalUrl ||
+                          transactionEvent?.externalUrl;
+
+      if (redirectUrl) {
+        // Redirect to payment provider (PayPal, Mollie, etc.)
+        window.location.href = redirectUrl;
+        return;
+      }
+
+      // If no redirect needed (e.g., already authorized), complete the order
+      if (transactionEvent?.status === 'SUCCESS' || transactionEvent?.status === 'PENDING') {
+        await handleCompleteOrder();
+      } else {
+        throw new Error('Zahlung konnte nicht initialisiert werden. Bitte versuchen Sie es erneut.');
+      }
+    } catch (err: any) {
+      console.error('Payment error:', err);
+      setError(err.message || 'Zahlung fehlgeschlagen. Bitte versuchen Sie es erneut.');
+      setStep('payment');
+    }
   };
 
   // Redirect to home if cart is empty (but not during success/processing)
@@ -569,7 +639,7 @@ export default function CheckoutPage() {
                       {line.variant.product.thumbnail?.url ? (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
-                          src={fixMediaUrl(line.variant.product.thumbnail.url)}
+                          src={normalizeMediaUrl(line.variant.product.thumbnail.url)}
                           alt={line.variant.product.name}
                           className="w-full h-full object-cover"
                         />

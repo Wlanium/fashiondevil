@@ -6,6 +6,11 @@ interface Settings {
     clientSecret: string;
     mode: 'sandbox' | 'live';
   };
+  mollie: {
+    apiKey: string;
+    profileId: string;
+    testMode: boolean;
+  };
   jtl: {
     token: string;
     enabled: boolean;
@@ -126,6 +131,67 @@ export default function Configuration() {
               <option value="sandbox">Sandbox (Test)</option>
               <option value="live">Live (Produktion)</option>
             </select>
+          </div>
+        </div>
+
+        {/* Mollie Section */}
+        <div style={styles.section}>
+          <h2 style={styles.sectionTitle}>Mollie</h2>
+
+          <div style={styles.field}>
+            <label style={styles.label}>API Key</label>
+            <input
+              type={showSecrets ? 'text' : 'password'}
+              style={styles.input}
+              value={settings.mollie.apiKey}
+              onChange={e => setSettings({
+                ...settings,
+                mollie: { ...settings.mollie, apiKey: e.target.value }
+              })}
+              placeholder="live_xxxx oder test_xxxx"
+            />
+            <small style={styles.hint}>
+              Mollie API Key aus dem Dashboard unter Developers → API Keys
+            </small>
+          </div>
+
+          <div style={styles.field}>
+            <label style={styles.label}>Profile ID (optional)</label>
+            <input
+              type="text"
+              style={styles.input}
+              value={settings.mollie.profileId}
+              onChange={e => setSettings({
+                ...settings,
+                mollie: { ...settings.mollie, profileId: e.target.value }
+              })}
+              placeholder="pfl_xxxxx"
+            />
+          </div>
+
+          <div style={styles.field}>
+            <label style={styles.checkboxLabel}>
+              <input
+                type="checkbox"
+                checked={settings.mollie.testMode}
+                onChange={e => setSettings({
+                  ...settings,
+                  mollie: { ...settings.mollie, testMode: e.target.checked }
+                })}
+              />
+              <span style={{ marginLeft: '8px' }}>Test-Modus (keine echten Zahlungen)</span>
+            </label>
+          </div>
+
+          <div style={{
+            marginTop: '16px',
+            padding: '12px',
+            background: '#e8f4fd',
+            borderRadius: '6px',
+            fontSize: '13px',
+            color: '#1e40af'
+          }}>
+            <strong>Verfuegbare Methoden:</strong> iDEAL, Sofort, Giropay, EPS, SEPA, Bancontact, Klarna, Kreditkarte
           </div>
         </div>
 

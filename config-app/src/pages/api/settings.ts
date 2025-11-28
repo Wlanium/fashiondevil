@@ -10,6 +10,11 @@ interface Settings {
     clientSecret: string;
     mode: 'sandbox' | 'live';
   };
+  mollie: {
+    apiKey: string;
+    profileId: string;
+    testMode: boolean;
+  };
   jtl: {
     token: string;
     enabled: boolean;
@@ -25,6 +30,11 @@ const DEFAULT_SETTINGS: Settings = {
     clientId: '',
     clientSecret: '',
     mode: 'sandbox',
+  },
+  mollie: {
+    apiKey: '',
+    profileId: '',
+    testMode: true,
   },
   jtl: {
     token: '',
@@ -66,6 +76,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         ...settings.paypal,
         clientSecret: settings.paypal.clientSecret ? '********' : '',
       },
+      mollie: {
+        ...settings.mollie,
+        apiKey: settings.mollie.apiKey ? '********' : '',
+      },
       jtl: {
         ...settings.jtl,
         token: settings.jtl.token ? '********' : '',
@@ -88,6 +102,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             ? currentSettings.paypal.clientSecret
             : (newSettings.paypal?.clientSecret ?? currentSettings.paypal.clientSecret),
           mode: newSettings.paypal?.mode ?? currentSettings.paypal.mode,
+        },
+        mollie: {
+          apiKey: newSettings.mollie?.apiKey === '********'
+            ? currentSettings.mollie.apiKey
+            : (newSettings.mollie?.apiKey ?? currentSettings.mollie.apiKey),
+          profileId: newSettings.mollie?.profileId ?? currentSettings.mollie.profileId,
+          testMode: newSettings.mollie?.testMode ?? currentSettings.mollie.testMode,
         },
         jtl: {
           token: newSettings.jtl?.token === '********'

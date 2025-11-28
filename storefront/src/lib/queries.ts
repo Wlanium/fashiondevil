@@ -424,3 +424,78 @@ export const GET_CHECKOUT_SHIPPING_METHODS = gql`
     }
   }
 `;
+
+// Transaction Initialize - starts payment process with gateway
+export const TRANSACTION_INITIALIZE = gql`
+  mutation TransactionInitialize(
+    $checkoutId: ID!
+    $paymentGateway: PaymentGatewayToInitialize!
+  ) {
+    transactionInitialize(
+      id: $checkoutId
+      paymentGateway: $paymentGateway
+    ) {
+      transaction {
+        id
+        status
+        type
+        reference
+        authorizedAmount {
+          amount
+          currency
+        }
+        chargedAmount {
+          amount
+          currency
+        }
+      }
+      transactionEvent {
+        id
+        status
+        name
+        reference
+        message
+        externalUrl
+      }
+      data
+      errors {
+        field
+        message
+        code
+      }
+    }
+  }
+`;
+
+// Transaction Process - processes payment after customer action
+export const TRANSACTION_PROCESS = gql`
+  mutation TransactionProcess(
+    $transactionId: ID!
+    $data: JSON
+  ) {
+    transactionProcess(
+      id: $transactionId
+      data: $data
+    ) {
+      transaction {
+        id
+        status
+        chargedAmount {
+          amount
+          currency
+        }
+      }
+      transactionEvent {
+        id
+        status
+        message
+      }
+      data
+      errors {
+        field
+        message
+        code
+      }
+    }
+  }
+`;

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Outfit, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { ApolloWrapper } from '@/components/ApolloWrapper';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 const outfit = Outfit({
   subsets: ['latin'],
@@ -43,7 +44,9 @@ export default function RootLayout({
   return (
     <html lang="de">
       <body className={`${outfit.variable} ${playfair.variable} font-sans antialiased bg-[#0a0a0a] text-white`}>
-        <ApolloWrapper>{children}</ApolloWrapper>
+        <ErrorBoundary>
+          <ApolloWrapper>{children}</ApolloWrapper>
+        </ErrorBoundary>
       </body>
     </html>
   );

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { useMutation } from '@apollo/client/react/index.js';
 import { CREATE_CHECKOUT, ADD_TO_CHECKOUT, UPDATE_CHECKOUT_LINE, REMOVE_CHECKOUT_LINE } from '@/lib/queries';
+import { normalizeMediaUrl } from '@/lib/utils';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -79,14 +80,6 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const CHECKOUT_TOKEN_KEY = 'fashiondevil-checkout-token';
 const CHANNEL = 'default-channel';
 
-function fixMediaUrl(url: string | undefined | null): string {
-  if (!url) return '/placeholder.jpg';
-  if (url.includes('localhost:8000')) {
-    return url.replace('http://localhost:8000', 'https://shop.fashiondevil.de');
-  }
-  return url;
-}
-
 export function CartProvider({ children }: { children: ReactNode }) {
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -135,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           product: {
             ...line.variant.product,
             thumbnail: line.variant.product.thumbnail ? {
-              url: fixMediaUrl(line.variant.product.thumbnail.url),
+              url: normalizeMediaUrl(line.variant.product.thumbnail.url),
             } : null,
           },
         },

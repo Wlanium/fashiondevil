@@ -1,0 +1,22 @@
+{
+    "token": "CHANGE_ME_SECURE_TOKEN_FOR_JTL_WAWI",
+    "log": {
+        "level": "debug",
+        "format": "line"
+    },
+    "saleor": {
+        "api_url": "https://shop.fashiondevil.de/graphql/",
+        "api_token": ""
+    },
+    "customer_order": {
+        "pull": {
+            "start_date": null,
+            "status_processing": true
+        }
+    },
+    "product": {
+        "push": {
+            "create_missing": true
+        }
+    }
+}

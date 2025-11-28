@@ -307,6 +307,14 @@ export const CHECKOUT_SHIPPING_ADDRESS_UPDATE = gql`
             currency
           }
         }
+        availablePaymentGateways {
+          id
+          name
+          config {
+            field
+            value
+          }
+        }
       }
       errors {
         field

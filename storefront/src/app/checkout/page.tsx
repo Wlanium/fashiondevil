@@ -27,16 +27,12 @@ const countryNames: Record<string, string> = {
   FR: 'Frankreich',
 };
 
-// Mollie Payment Methods
-const molliePaymentMethods = [
-  { id: 'ideal', name: 'iDEAL', icon: '🏦', description: 'Direkt via Bank (NL)', countries: ['NL'] },
-  { id: 'sofort', name: 'Sofort', icon: '⚡', description: 'Sofortueberweisung', countries: ['DE', 'AT', 'CH'] },
-  { id: 'giropay', name: 'Giropay', icon: '🏛️', description: 'Online-Banking', countries: ['DE'] },
-  { id: 'eps', name: 'EPS', icon: '🇦🇹', description: 'e-Payment Standard', countries: ['AT'] },
-  { id: 'sepa', name: 'SEPA', icon: '💶', description: 'Lastschrift', countries: ['EU'] },
-  { id: 'bancontact', name: 'Bancontact', icon: '🇧🇪', description: 'Belgian payment', countries: ['BE'] },
-  { id: 'klarna', name: 'Klarna', icon: '🛍️', description: 'Rechnung / Ratenkauf', countries: ['EU'] },
-];
+// Payment Gateway Icons/Descriptions
+const paymentGatewayInfo: Record<string, { icon: string; description: string }> = {
+  'fashiondevil.paypal': { icon: '💙', description: 'Sicher & schnell bezahlen' },
+  'mirumee.payments.dummy': { icon: '🧪', description: 'Test-Zahlung (Demo)' },
+  'saleor.payments.stripe': { icon: '💳', description: 'Kreditkarte' },
+};
 
 function fixMediaUrl(url: string | undefined | null): string {
   if (!url) return '/placeholder.jpg';
@@ -55,12 +51,12 @@ interface OrderInfo {
 export default function CheckoutPage() {
   const { checkout, clearCart } = useCart();
   const [step, setStep] = useState<'address' | 'payment' | 'processing' | 'success'>('address');
-  const [paymentMethod, setPaymentMethod] = useState<string | null>(null);
-  const [selectedMollieMethod, setSelectedMollieMethod] = useState<string | null>(null);
+  const [selectedGateway, setSelectedGateway] = useState<string | null>(null);
   const [country, setCountry] = useState('DE');
   const [error, setError] = useState<string | null>(null);
   const [orderInfo, setOrderInfo] = useState<OrderInfo | null>(null);
   const [shippingMethods, setShippingMethods] = useState<any[]>([]);
+  const [availableGateways, setAvailableGateways] = useState<any[]>([]);
 
   // Address form state
   const [formData, setFormData] = useState({
@@ -83,11 +79,6 @@ export default function CheckoutPage() {
   const shipping = checkout?.shippingPrice?.gross?.amount || (subtotal >= 50 ? 0 : 4.99);
   const total = checkout?.totalPrice?.gross?.amount || (subtotal + shipping);
   const itemCount = checkout?.lines?.reduce((sum, line) => sum + line.quantity, 0) || 0;
-
-  // Filter Mollie methods by country
-  const availableMollieMethods = molliePaymentMethods.filter(method =>
-    method.countries.includes(country) || method.countries.includes('EU')
-  );
 
   // Validate form
   const isFormValid = () => {
@@ -146,10 +137,14 @@ export default function CheckoutPage() {
         throw new Error(shippingResult.data.checkoutShippingAddressUpdate.errors[0].message);
       }
 
-      // Get available shipping methods
-      const availableShippingMethods = shippingResult.data?.checkoutShippingAddressUpdate?.checkout?.shippingMethods || [];
+      // Get available shipping methods and payment gateways
+      const checkoutData = shippingResult.data?.checkoutShippingAddressUpdate?.checkout;
+      const availableShippingMethods = checkoutData?.shippingMethods || [];
+      const paymentGateways = checkoutData?.availablePaymentGateways || [];
       setShippingMethods(availableShippingMethods);
+      setAvailableGateways(paymentGateways);
       console.log('Available shipping methods:', availableShippingMethods);
+      console.log('Available payment gateways:', paymentGateways);
 
       // 3. Update billing address (same as shipping)
       const billingResult = await updateBillingAddress({
@@ -224,15 +219,9 @@ export default function CheckoutPage() {
     }
   };
 
-  const handlePayPalPayment = () => {
-    // In production: redirect to PayPal, handle callback
-    // For now: complete order directly (simulate successful payment)
-    handleCompleteOrder();
-  };
-
-  const handleMolliePayment = () => {
-    if (!selectedMollieMethod) return;
-    // In production: redirect to Mollie, handle callback
+  const handlePayment = () => {
+    if (!selectedGateway) return;
+    // In production: redirect to payment provider, handle callback
     // For now: complete order directly (simulate successful payment)
     handleCompleteOrder();
   };
@@ -439,108 +428,65 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                {/* PayPal */}
-                <div
-                  className={`border p-4 cursor-pointer transition-all duration-300`}
-                  style={{ borderColor: paymentMethod === 'paypal' ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
-                  onClick={() => setPaymentMethod('paypal')}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="text-2xl">💙</div>
-                      <div>
-                        <div className="font-medium" style={{ color: theme.text }}>PayPal</div>
-                        <div className="text-xs" style={{ color: theme.muted }}>Sicher & schnell</div>
-                      </div>
+                {/* No Payment Gateways Available */}
+                {availableGateways.length === 0 && (
+                  <div
+                    className="p-6 border text-center"
+                    style={{ borderColor: `rgba(${theme.accentRgb}, 0.3)`, background: `rgba(${theme.accentRgb}, 0.05)` }}
+                  >
+                    <div className="text-4xl mb-4">⚠️</div>
+                    <div className="text-sm font-medium mb-2" style={{ color: theme.text }}>
+                      Keine Zahlungsmethode verfuegbar
                     </div>
-                    <div
-                      className="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                      style={{ borderColor: paymentMethod === 'paypal' ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
-                    >
-                      {paymentMethod === 'paypal' && (
-                        <div className="w-3 h-3 rounded-full" style={{ background: theme.accent }} />
-                      )}
+                    <div className="text-xs" style={{ color: theme.muted }}>
+                      Aktuell sind keine Zahlungsmethoden fuer diese Bestellung aktiviert.
+                      Bitte kontaktiere uns unter support@fashiondevil.de
                     </div>
                   </div>
+                )}
 
-                  {paymentMethod === 'paypal' && (
-                    <div className="mt-4 pt-4 border-t" style={{ borderColor: `rgba(${theme.accentRgb}, 0.2)` }}>
-                      <button
-                        onClick={handlePayPalPayment}
-                        className="w-full py-3 rounded font-medium text-sm"
-                        style={{ background: '#0070ba', color: 'white' }}
-                      >
-                        Mit PayPal bezahlen - {total.toFixed(2)} EUR
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Mollie */}
-                <div
-                  className={`border p-4 cursor-pointer transition-all duration-300`}
-                  style={{ borderColor: paymentMethod === 'mollie' ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
-                  onClick={() => setPaymentMethod('mollie')}
-                >
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="text-2xl">🏦</div>
-                      <div>
-                        <div className="font-medium" style={{ color: theme.text }}>Mollie</div>
-                        <div className="text-xs" style={{ color: theme.muted }}>SEPA, iDEAL, Sofort & mehr</div>
-                      </div>
-                    </div>
+                {/* Dynamic Payment Gateways */}
+                {availableGateways.map((gateway) => {
+                  const info = paymentGatewayInfo[gateway.id] || { icon: '💳', description: 'Bezahlen' };
+                  return (
                     <div
-                      className="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                      style={{ borderColor: paymentMethod === 'mollie' ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
+                      key={gateway.id}
+                      className={`border p-4 cursor-pointer transition-all duration-300`}
+                      style={{ borderColor: selectedGateway === gateway.id ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
+                      onClick={() => setSelectedGateway(gateway.id)}
                     >
-                      {paymentMethod === 'mollie' && (
-                        <div className="w-3 h-3 rounded-full" style={{ background: theme.accent }} />
-                      )}
-                    </div>
-                  </div>
-
-                  {paymentMethod === 'mollie' && (
-                    <div className="space-y-2 pt-4 border-t" style={{ borderColor: `rgba(${theme.accentRgb}, 0.2)` }}>
-                      {availableMollieMethods.map((method) => (
-                        <button
-                          key={method.id}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedMollieMethod(method.id);
-                          }}
-                          className={`w-full p-3 border text-left transition-all duration-300`}
-                          style={{
-                            borderColor: selectedMollieMethod === method.id ? theme.accent : `rgba(${theme.accentRgb}, 0.3)`,
-                            background: selectedMollieMethod === method.id ? `rgba(${theme.accentRgb}, 0.1)` : 'transparent',
-                          }}
-                        >
-                          <div className="flex items-center gap-3">
-                            <span className="text-xl">{method.icon}</span>
-                            <div>
-                              <div className="text-sm font-medium" style={{ color: theme.text }}>
-                                {method.name}
-                              </div>
-                              <div className="text-xs" style={{ color: theme.muted }}>
-                                {method.description}
-                              </div>
-                            </div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="text-2xl">{info.icon}</div>
+                          <div>
+                            <div className="font-medium" style={{ color: theme.text }}>{gateway.name}</div>
+                            <div className="text-xs" style={{ color: theme.muted }}>{info.description}</div>
                           </div>
-                        </button>
-                      ))}
-
-                      {selectedMollieMethod && (
-                        <button
-                          onClick={handleMolliePayment}
-                          className="w-full py-3 mt-4 text-sm tracking-[0.2em] uppercase font-light transition-all duration-300 hover:opacity-90"
-                          style={{ background: theme.accent, color: '#000' }}
+                        </div>
+                        <div
+                          className="w-5 h-5 rounded-full border-2 flex items-center justify-center"
+                          style={{ borderColor: selectedGateway === gateway.id ? theme.accent : `rgba(${theme.accentRgb}, 0.3)` }}
                         >
-                          Jetzt bezahlen - {total.toFixed(2)} EUR
-                        </button>
+                          {selectedGateway === gateway.id && (
+                            <div className="w-3 h-3 rounded-full" style={{ background: theme.accent }} />
+                          )}
+                        </div>
+                      </div>
+
+                      {selectedGateway === gateway.id && (
+                        <div className="mt-4 pt-4 border-t" style={{ borderColor: `rgba(${theme.accentRgb}, 0.2)` }}>
+                          <button
+                            onClick={handlePayment}
+                            className="w-full py-3 text-sm tracking-[0.2em] uppercase font-light transition-all duration-300 hover:opacity-90"
+                            style={{ background: theme.accent, color: '#000' }}
+                          >
+                            Jetzt bezahlen - {total.toFixed(2)} EUR
+                          </button>
+                        </div>
                       )}
                     </div>
-                  )}
-                </div>
+                  );
+                })}
 
                 <button
                   onClick={() => setStep('address')}
